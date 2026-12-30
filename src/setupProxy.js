@@ -13,11 +13,11 @@ const { createProxyMiddleware } = require("http-proxy-middleware");
 const redirectPaths = ["/dhis-web-pivot", "/dhis-web-data-visualizer"];
 
 const targetUrl = process.env.REACT_APP_DHIS2_BASE_URL;
-const auth = process.env.REACT_APP_DHIS2_AUTH;
+const auth = getEnvWithLegacy("DHIS2_AUTH", "REACT_APP_DHIS2_AUTH");
 
 module.exports = function (app) {
     if (!targetUrl) {
-        console.error(`Set ${envVarName} to base DHIS2 URL`);
+        console.error("Set REACT_APP_DHIS2_BASE_URL to base DHIS2 URL");
         process.exit(1);
     }
 
@@ -41,3 +41,12 @@ module.exports = function (app) {
 
     app.use(["/dhis2"], proxy);
 };
+
+// DHIS2_* (no REACT_APP_ prefix) are read here by the dev server only: CRA never embeds them in the
+// app bundle. The REACT_APP_* names still work for now but are deprecated, as they can leak into builds.
+function getEnvWithLegacy(name, legacyName) {
+    if (process.env[legacyName]) {
+        console.warn(`${legacyName} is deprecated: rename it to ${name} in your .env.local (REACT_APP_* variables can end up in the app bundle)`);
+    }
+    return process.env[name] || process.env[legacyName];
+}
